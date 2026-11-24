@@ -45,7 +45,7 @@ def raptor(routes, stop_routes, source, target, departure_time):
     departs ps no earlier than T, and arrives at pt as early as possible. [RAPTOR]
     - Departure time given in format hh:mm:ss
     """
-    departure_time = seconds(departure_time)
+    #departure_time = seconds(departure_time)
 
     #T[k][p]: Earliest arrival time at stop p, using k rounds of trips
     tau = defaultdict(lambda: defaultdict(lambda: math.inf))
@@ -133,7 +133,7 @@ def feed_small():
                         stop('bd', 1, 'D', '08:35:00')
                     ])
 
-feed = feed_small()
+#feed = feed_small()
 
 def test_small_raptor():
         """
@@ -144,5 +144,5 @@ def test_small_raptor():
         earliest_arrival, path = raptor(routes, stop_routes, 'A', 'D', '08:00:00')
         print(earliest_arrival)
 
-test_small_raptor()
+#test_small_raptor()
 
