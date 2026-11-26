@@ -156,7 +156,7 @@ def main():
     ax.errorbar([r['trips'] for r in r_summary], [r['mean_query_ms'] for r in r_summary],
                 yerr=[r['stdev_query_ms'] for r in r_summary], fmt='o-', capsize=4,
                 color="#ff2c10", linewidth=2, label="RAPTOR")
-    ax.set(xlabel='Input Size (Number of Trips)', ylabel='Mean Query Time (ms)',
+    ax.set(xlabel='Input Size (Number of Routes)', ylabel='Mean Query Time (ms)',
            title=f'Preliminary Query Performance\n{args.repetitions} Runs per Size; Error Bars: Sample Standard Deviation')
     ax.legend()
     ax.set_ylim(bottom=0)
@@ -172,7 +172,7 @@ def main():
     ax.plot([r['trips'] for r in r_summary], [r['mean_memory_used'] for r in r_summary],
              color="#ff2c10", linewidth=2, label="RAPTOR")
     ax.legend()
-    ax.set(xlabel='Input Size (Number of Trips)', ylabel='Mean Memory Used (Bytes)',
+    ax.set(xlabel='Input Size (Number of Routes)', ylabel='Mean Memory Used (Bytes)',
        title=f'Preliminary Query Memory Performance\n{args.repetitions} Runs per Size')
     ax.set_ylim(bottom=0)
     ax.grid(alpha=.25)
