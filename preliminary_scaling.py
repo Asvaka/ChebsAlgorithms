@@ -78,7 +78,8 @@ def main():
         d_summary.append(dict(trips=size, nodes=nodes, edges=edges, build_ms=build_ms,
                             mean_query_ms=statistics.mean(time_samples),
                             stdev_query_ms=statistics.stdev(time_samples),
-                            mean_memory_used=statistics.mean(mem_samples)))
+                            mean_memory_used=statistics.mean(mem_samples),
+                            stdev_memory_used=statistics.stdev(mem_samples)))
 
         print(f'{size} trips, {nodes} nodes: {statistics.mean(time_samples):.3f} ms')
 
@@ -117,15 +118,16 @@ def main():
                 raise RuntimeError('Reference trip should provide a reachable upper bound')
             time_samples.append(elapsed)
             mem_samples.append(mem_end-mem_start)
-            r_raw.append(dict(trips=size, nodes=nodes, edges=edges, repetition=repetition,
+            r_raw.append(dict(trips=size, repetition=repetition,
                             query_ms=elapsed, arrival_sec=arrival, memory_used=mem_end-mem_start))
             
-        r_summary.append(dict(trips=size, nodes=nodes, edges=edges, build_ms=build_ms,
+        r_summary.append(dict(trips=size, build_ms=build_ms,
                             mean_query_ms=statistics.mean(time_samples),
                             stdev_query_ms=statistics.stdev(time_samples),
-                            mean_memory_used=statistics.mean(mem_samples)))
+                            mean_memory_used=statistics.mean(mem_samples),
+                            stdev_memory_used=statistics.stdev(mem_samples)))
 
-        print(f'{size} trips, {nodes} nodes: {statistics.mean(time_samples):.3f} ms')
+        print(f'{size} trips: {statistics.mean(time_samples):.3f} ms')
 
         args.output.mkdir(parents=True, exist_ok=True)
 
@@ -150,12 +152,13 @@ def main():
 
     ax.errorbar([r['trips'] for r in d_summary], [r['mean_query_ms'] for r in d_summary],
                yerr=[r['stdev_query_ms'] for r in d_summary], fmt='o-', capsize=4,
-                color="#ff9b10", linewidth=2)
+                color="#ff9b10", linewidth=2, label="Dijkstra")
     ax.errorbar([r['trips'] for r in r_summary], [r['mean_query_ms'] for r in r_summary],
                 yerr=[r['stdev_query_ms'] for r in r_summary], fmt='o-', capsize=4,
-                color="#ff2c10", linewidth=2)
+                color="#ff2c10", linewidth=2, label="RAPTOR")
     ax.set(xlabel='Input Size (Number of Trips)', ylabel='Mean Query Time (ms)',
            title=f'Preliminary Query Performance\n{args.repetitions} Runs per Size; Error Bars: Sample Standard Deviation')
+    ax.legend()
     ax.set_ylim(bottom=0)
     ax.grid(alpha=.25)
 
@@ -165,12 +168,12 @@ def main():
     fig, ax = plt.subplots(figsize = (8, 5), layout = 'constrained')
 
     ax.plot([r['trips'] for r in d_summary], [r['mean_memory_used'] for r in d_summary],
-             color="#ff9b10", linewidth=2)
+             color="#ff9b10", linewidth=2, label="Dijkstra")
     ax.plot([r['trips'] for r in r_summary], [r['mean_memory_used'] for r in r_summary],
-             color="#ff2c10", linewidth=2)
-
-    ax.set(xlabel='Input Size (Number of Trips)', ylabel='Mean Memory Used (?)',
-       title=f'Preliminary Query Memory Performance\n{args.repetitions} Runs per Size; Error Bars: Sample Standard Deviation')
+             color="#ff2c10", linewidth=2, label="RAPTOR")
+    ax.legend()
+    ax.set(xlabel='Input Size (Number of Trips)', ylabel='Mean Memory Used (Bytes)',
+       title=f'Preliminary Query Memory Performance\n{args.repetitions} Runs per Size')
     ax.set_ylim(bottom=0)
     ax.grid(alpha=.25)
 
