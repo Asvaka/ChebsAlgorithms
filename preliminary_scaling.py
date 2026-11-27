@@ -66,14 +66,14 @@ def main():
             before = time.perf_counter()
             arrival, path = earliest_arrival(graph, events, start, destination, departure)
             elapsed = (time.perf_counter() - before) * 1000
-            mem_start, mem_end = tracemalloc.get_traced_memory()
+            current_bytes, peak_bytes = tracemalloc.get_traced_memory()
             tracemalloc.stop()
             if not path or arrival > last['arrival_sec']:
                 raise RuntimeError('Reference trip should provide a reachable upper bound')
             time_samples.append(elapsed)
-            mem_samples.append(mem_end-mem_start)
+            mem_samples.append(peak_bytes)
             d_raw.append(dict(trips=size, nodes=nodes, edges=edges, repetition=repetition,
-                            query_ms=elapsed, arrival_sec=arrival, memory_used=mem_end-mem_start))
+                            query_ms=elapsed, arrival_sec=arrival, memory_used=peak_bytes))
             
         d_summary.append(dict(trips=size, nodes=nodes, edges=edges, build_ms=build_ms,
                             mean_query_ms=statistics.mean(time_samples),
@@ -97,7 +97,7 @@ def main():
     for size in sizes:
         subset = {t: schedule[t] for t in trip_order[:size]}
         before = time.perf_counter()
-        routes = build_routes(schedule)
+        routes = build_routes(subset)
         stop_routes = build_stop_routes(routes)
         build_ms = (time.perf_counter() - before) * 1000
 
@@ -112,14 +112,14 @@ def main():
             before = time.perf_counter()
             arrival, path = raptor(routes, stop_routes, start, destination, departure)
             elapsed = (time.perf_counter() - before) * 1000
-            mem_start, mem_end = tracemalloc.get_traced_memory()
+            current_bytes, peak_bytes = tracemalloc.get_traced_memory()
             tracemalloc.stop()
             if not path or arrival > last['arrival_sec']:
                 raise RuntimeError('Reference trip should provide a reachable upper bound')
             time_samples.append(elapsed)
-            mem_samples.append(mem_end-mem_start)
+            mem_samples.append(peak_bytes)
             r_raw.append(dict(trips=size, repetition=repetition,
-                            query_ms=elapsed, arrival_sec=arrival, memory_used=mem_end-mem_start))
+                            query_ms=elapsed, arrival_sec=arrival, memory_used=peak_bytes))
             
         r_summary.append(dict(trips=size, build_ms=build_ms,
                             mean_query_ms=statistics.mean(time_samples),
@@ -156,8 +156,8 @@ def main():
     ax.errorbar([r['trips'] for r in r_summary], [r['mean_query_ms'] for r in r_summary],
                 yerr=[r['stdev_query_ms'] for r in r_summary], fmt='o-', capsize=4,
                 color="#ff2c10", linewidth=2, label="RAPTOR")
-    ax.set(xlabel='Input Size (Number of Routes)', ylabel='Mean Query Time (ms)',
-           title=f'Preliminary Query Performance\n{args.repetitions} Runs per Size; Error Bars: Sample Standard Deviation')
+    ax.set(xlabel='Input Size (Number of Scheduled Trips)', ylabel='Mean Query Time (ms)',
+           title=f'Preliminary Query Performance\n'f'{args.repetitions} Runs per Size; Error Bars: Sample Standard Deviation')
     ax.legend()
     ax.set_ylim(bottom=0)
     ax.grid(alpha=.25)
@@ -172,7 +172,7 @@ def main():
     ax.plot([r['trips'] for r in r_summary], [r['mean_memory_used'] for r in r_summary],
              color="#ff2c10", linewidth=2, label="RAPTOR")
     ax.legend()
-    ax.set(xlabel='Input Size (Number of Routes)', ylabel='Mean Memory Used (Bytes)',
+    ax.set(xlabel='Input Size (Number of Scheduled Trips)', ylabel='Peak Traced Query Memory (Bytes)',
        title=f'Preliminary Query Memory Performance\n{args.repetitions} Runs per Size')
     ax.set_ylim(bottom=0)
     ax.grid(alpha=.25)

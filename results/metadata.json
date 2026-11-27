@@ -1,8 +1,8 @@
 {
   "feed_sha256": "da5a991ff2c8ec4212bf864176f6aad4416e759e7406c5bfbbd6d4d76ad6c821",
   "date": "20261119",
-  "python": "3.12.3",
-  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": "3.9.6",
+  "platform": "macOS-15.7.2-arm64-arm-64bit",
   "repetitions": 10,
   "reference_trip": "t1F4-b65-sl6-v1E",
   "start": "1843",

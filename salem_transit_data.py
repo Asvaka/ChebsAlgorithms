@@ -13,7 +13,7 @@ from urllib.request import urlopen
 
 SALEM_CHERRIOTS_URL = "https://cherriots.rideralerts.com/InfoPoint/gtfs-zip.ashx"
 SALEM_CHERRIOTS_ZIP = "salem_cherriots_GTFS.zip"
-TRIP_DATE = "20261117" 
+TRIP_DATE = "20261119" 
 
 def get_GTFS_Feed(url=SALEM_CHERRIOTS_URL, output_path=SALEM_CHERRIOTS_ZIP):
     """Explicitly downloads a feed, saves it, and reads its tables."""
