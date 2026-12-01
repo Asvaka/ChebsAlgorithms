@@ -1,82 +1,54 @@
-# Cherriots Bus-Route Trip Planner
+## Cherriots Trip Planner
+An algorithms course project comparing Dijkstra and RAPTOR for earliest-arrival routing on Salem's Cherriots bus network.
 
-## Setup
+Given an origin stop, destination stop, service date, and earliest departure time, the goal is to find a journey that arrives as early as possible, including time spent waiting for buses and making same-stop connections.
 
-Install Python 3.10 or newer. This is a Python project. The planner and tests use only the Python standard library. Matplotlib is required for the preliminary plots.
+## Setup and build
 
-In your terminal make sure it is installed using the command:
+Use Python 3.10 or newer. The routing algorithms and tests use the Python standard library. Plot generation also requires Matplotlib and NumPy. No compilation or separate build step is required.
 
-'python3 -m pip install -r matplotlib_requirements.txt'
+## Feed Handling Before Running
 
-Keep these files in the same directory:
+The repository includes salem_cherriots_GTFS.zip; leave it zipped. It contains stops, trips, stop times, service calendars, and date exceptions.
 
-- 'salem_transit_data.py' (data loading and schedule preparation)
-- 'transit_dijkstra.py' (graph construction and command-line planner)
-- 'dijkstra.py' (shortest-path search)
-- 'test_transit_dijkstra.py' (automated tests)
-- 'salem_cherriots_GTFS.zip' (bundled schedule data)
-- 'preliminary_dijkstra_scaling.py' (plot generation)
-- 'matplotlib_requirements.txt' (plotting dependencies)
+Current code behavior: the demonstration block at the bottom of salem_transit_data.py runs on import. It downloads a feed, overwrites the bundled ZIP, and prints the prepared schedule. This also happens when running tests, the planner, or benchmarks. A download failure can stop those commands, and a successful download can change their inputs.
 
-## Running the Planner
+## How the Algorithms Work
 
-'''
-python3 transit_dijkstra.py 230 1932 --date 20261111 --departure 05:55:00
-'''
+# Dijkstra
 
-With the bundled dataset entered into the termal, the expected first output line is:
+transit_dijkstra.py builds a directed time-expanded graph. Vehicle arrival and departure nodes preserve trip identity; platform nodes represent a stop at a particular time. Edges represent riding, waiting, boarding, and alighting, with nonnegative weights in seconds. A query source connects to the first available origin platform event, and destination platform events connect to a query target. dijkstra.py uses a binary heap to explore the smallest known elapsed time, update better connections, and reconstruct the shortest path. Adding that duration to the requested departure gives the earliest arrival within the modeled schedule.
 
-'''
-Earliest arrival: 06:14:00
-'''
+# RAPTOR
 
-The remaining lines show vehicle arrivals and departures with stop IDs and trip
-IDs. This example starts at stop 230 and ends at stop 1932. Change the stop IDs,
-date, and departure time to try other journeys. Stop IDs can be found in
-`stops.txt` inside the ZIP. Times such as `25:00:00` mean after midnight on the
-selected service day.
+raptor.py groups trips by ordered stop sequence and indexes the routes serving each stop. It scans relevant routes in rounds, where each additional round permits another bus boarding. It updates earliest arrivals and retains parent information without constructing a time-expanded graph.
 
-## Run the Tests
+# Preprocessing
 
-Run the test file directly in the terminal:
+salem_transit_data.py selects active services using calendars and exceptions, converts times to seconds, and sorts each trip by stop sequence. Both algorithms use this prepared schedule.
 
-'''
-python3 test_transit_dijkstra.py
-'''
+## Comparison Plots
 
-Expected Result: Five tests pass, with an "OK." These use a small artificial
-schedule to check waiting and missed connections, departures after the last bus,
-dates without service, times after midnight, and prohibited boarding. The real
-feed query above is a separate integration check.
+The script selects a reference trip and includes it in every nested trip subset, keeping the same origin, destination, and departure reachable. Both algorithms receive the same subset at each size. A trip is one scheduled bus run, not a distinct route or passenger journey.
 
-## Preliminary Plot
+Each algorithm receives one warm-up query per size, followed by ten measured queries by default. Graph or route/index construction happens before query measurement; its time is recorded separately as build_ms.
 
-To produce the preliminary plot, run the 'preliminary_dijkstra_scaling.py' file.
+The comparison script times queries while tracemalloc is active. The CSV field memory_used is the peak traced Python allocation during a query, in bytes. It excludes the already-built graph or route indexes and does not measure total program memory. Query timings include tracing overhead.
 
-Running the script again overwrites these files with the new measurements.
+The reference-trip check verifies reachability and an arrival no later than that trip's endpoint arrival. It does not independently prove optimality or compare both algorithms' answers for equality. The preliminary experiment covers one reference query across increasing subsets.
 
-This creates the 'results' folder which generates:
-- 'results/preliminary_plot.png' (mean query time versus input size(graph nodes))
-- 'results/raw.csv' (all 10 timed query runs at each size)
-- 'results/summary.csv' (mean, standard deviation, node/edge counts, and a separate single graph-build timing per size)
-- 'results/metadata.json' (query details and exact ordered trip IDs used to construct the nested subsets)
-
+Rerunning overwrites matching output filenames. Use another --output folder to preserve a run. At least two repetitions and two distinct effective input sizes are required.
 
 ## Implementation
 
-'dijkstra.py' is the general binary-heap shortest-path search, returning total
-weight and the reconstructed node path.
-
-'salem_transit_data.py' owns feed loading and schedule preparation. 'read_feed()'
-reads the bundled ZIP; 'prep_GTFS(feed, date)' selects active trips using calendar
-rules and date exceptions, sorts their stops, and preserves scheduled times,
-trip IDs, terminal stops, and boarding/alighting restrictions. It returns a
-mapping of trip IDs to stop records with 'arrival_sec' and 'departure_sec'.
-'get_GTFS_Feed()' is an optional explicit download helper.
-
-'transit_dijkstra.py' calls those data functions and passes the prepared schedule
-to 'build_graph(schedule)', which builds a directed time-expanded graph. Vehicle arrival and departure nodes preserve trip identity;
-platform nodes connect boarding, alighting, and chronological waiting events.
-A query source connects to the first platform event at or after departure, and
-destination platform events connect to a query target. All weights are elapsed
-seconds, so the shortest path gives the earliest arrival.
+- salem_transit_data.py: GTFS loading, date filtering, time conversion, and schedule preparation.
+- dijkstra.py: General shortest-path search using heapq.
+- transit_dijkstra.py: Graph construction, earliest-arrival query, and command-line itinerary.
+- raptor.py: Route grouping, stop-to-route index, and round-based routing.
+- test_transit_dijkstra.py: Five Dijkstra/preprocessing tests.
+- test_raptor.py: Three RAPTOR tests, including the two time-input issues above.
+- preliminary_scaling.py: Dijkstra/RAPTOR timing and memory comparison.
+- preliminary_dijkstra_scaling.py: Dijkstra-only timing experiment.
+- matplotlib_requirements.txt: Matplotlib and NumPy plotting dependencies.
+- salem_cherriots_GTFS.zip: Bundled Cherriots schedule.
+- results/: Generated CSV files, plots, and experiment metadata.
